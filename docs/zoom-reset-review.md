@@ -1,9 +1,13 @@
 # Review: adding a Zoom Reset action to the Navigation options
 
 Status: analysis + decision record for a **standalone PR** (`feature/zoom-reset`,
-branched from `upstream/master`). Implementation is being prototyped on
-`feature/tecknet-support` first so it can be tried against the Tecknet MS029
-test device; the same commits are then cherry-picked into the PR branch.
+branched from `upstream/master`). Branches are kept strictly separated:
+
+- `feature/tecknet-support` — Tecknet device support only, no zoom-reset work.
+- `feature/zoom-reset` — zoom-reset PR only, based on `upstream/master`.
+- `feature/zoom-reset-test` — throwaway integration branch (Tecknet support +
+  zoom-reset) used to try the action against the Tecknet MS029 device. Never
+  opened as a PR.
 
 ## What "Zoom Reset" means
 
@@ -22,7 +26,7 @@ mapping restore 100% zoom — the counterpart of the existing `zoom_in` /
 | Category | `Navigation` | Next to Zoom In / Zoom Out in the picker and the README tables. |
 | Windows | `[VK_CONTROL, VK_0]` (`VK_0 = 0x30`) | Ctrl+0; `VK_OEM_PLUS`/`VK_OEM_MINUS` neighbours already carry the same comment style. |
 | Linux | `[KEY_LEFTCTRL, KEY_0]` | `KEY_0 = 11` already exists in the Linux key table. |
-| macOS | no `keys`, handled in `_execute_mac_action` | Like `zoom_in`/`zoom_out`, the key must come from the active layout: `_zoom_shortcut_keys("0", kVK_ANSI_0)`. On AZERTY the digit `0` needs Shift, which the helper resolves. |
+| macOS | no `keys`, handled in `_execute_mac_action` | Like `zoom_in`/`zoom_out`, the key comes from the active layout: `_zoom_shortcut_keys("0", kVK_ANSI_0)`. On AZERTY the digit `0` needs Shift, which the helper resolves. That helper only exists on the Tecknet branch, so the PR against `master` sends a plain `[kVK_Command, kVK_ANSI_0]` and the layout-aware call is folded in once Tecknet support (or an equivalent digit-table helper) lands upstream. |
 | macOS repeat count | **1 press**, not `_ZOOM_REPEAT = 3` | Repeating a reset is pointless and it would fire Cmd+0 three times in apps where Cmd+0 is not a zoom reset (Cmd+0 = "actual size" in others, but also often unbound). Zoom in/out repeat because a gesture is a coarse step; a reset is idempotent. |
 | Side-wheel (hscroll) mapping | excluded | `core/engine.py:_ZOOM_ACTIONS` stays `{zoom_in, zoom_out}`: the hscroll zoom state machine emits directional steps, and a reset has no direction. No wheel mapping, no engine change. |
 | Actions Ring | short label + own icon | Every action id in each platform's `ACTIONS` table must appear in `RING_LABEL_MAP` and `RING_ICON_MAP` (guarded by tests), and the icon file must exist in `images/icons/ring/`. |
@@ -30,7 +34,7 @@ mapping restore 100% zoom — the counterpart of the existing `zoom_in` /
 | Translations | fr / zh_CN / zh_TW | `Zoom Reset` → `Réinitialiser le zoom`, `重置缩放`, `重設縮放` (ring short label in French only — `_RING_TR` has no Chinese tables). |
 | Stub table | untouched | The unsupported-platform stub `ACTIONS` table has no zoom entries at all. |
 
-## Touchpoints (file:line, current `feature/tecknet-support`)
+## Touchpoints (file:line, line numbers as of `feature/tecknet-support` @ `c734c3d`, where the layout helper exists)
 
 1. `core/key_simulator.py:270` — add `VK_0 = 0x30` beside the `VK_OEM_*` constants.
 2. `core/key_simulator.py:663-672` — win32 `ACTIONS`: `zoom_reset` after `zoom_out`.
@@ -82,10 +86,22 @@ Branch `feature/zoom-reset` off `upstream/master`, commits:
    + `ui/locale_manager.py` + `tests/test_locale_manager.py`
 3. `README.md` + `README_FR.md` + `README_CN.md`
 
-This review document stays on the prototyping branch and is **not** part of the
-PR. Nothing in the change depends on the Tecknet work (`core/device_profiles.py`,
+This review document is not part of the PR's functional change; it is carried
+on both `feature/zoom-reset` (as the decision record) and
+`feature/zoom-reset-test`.
+
+Branch layout:
+
+- `feature/zoom-reset` — three commits above, based on `upstream/master`; macOS
+  uses `send_key_combo([kVK_Command, kVK_ANSI_0], hold_ms=0)` because
+  `_zoom_shortcut_keys` does not exist there.
+- `feature/zoom-reset-test` — Tecknet support + the same three commits, macOS
+  variant using `_zoom_shortcut_keys("0", kVK_ANSI_0)` with the extra AZERTY
+  test. Device-testing only, no PR.
+
+Nothing in the change depends on the Tecknet work (`core/device_profiles.py`,
 `core/device_presence.py`, `docs/teknet-port.md` untouched), so the cherry-pick
-is expected to apply cleanly to `master`.
+applies cleanly to `master`.
 
 ## Residual risk
 
