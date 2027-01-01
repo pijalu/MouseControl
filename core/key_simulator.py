@@ -267,6 +267,7 @@ if sys.platform == "win32":
     VK_R = 0x52
     VK_Y = 0x59
 
+    VK_0 = 0x30            # '0' main-row digit (Ctrl+0 resets zoom)
     VK_OEM_PLUS = 0xBB    # '=/+' main-row key (Ctrl+= zooms in)
     VK_OEM_MINUS = 0xBD   # '-/_' main-row key (Ctrl+- zooms out)
     VK_OEM_PERIOD = 0xBE  # '.' main-row key (Win+. opens the emoji panel)
@@ -668,6 +669,11 @@ if sys.platform == "win32":
         "zoom_out": {
             "label": "Zoom Out",
             "keys": [VK_CONTROL, VK_OEM_MINUS],
+            "category": "Navigation",
+        },
+        "zoom_reset": {
+            "label": "Zoom Reset",
+            "keys": [VK_CONTROL, VK_0],
             "category": "Navigation",
         },
         "scroll_up": {
@@ -1428,6 +1434,11 @@ elif sys.platform == "darwin":
             for _ in range(_ZOOM_REPEAT):
                 send_key_combo(keys, hold_ms=0)
             return True
+        if action_id == "zoom_reset":
+            # A reset is idempotent, so one press is enough — and repeating it
+            # would fire Cmd+0 three times in apps that give it another job.
+            send_key_combo(_zoom_shortcut_keys("0", kVK_ANSI_0), hold_ms=0)
+            return True
         if action_id == "mission_control":
             return _dock_notification("com.apple.expose.awake")
         if action_id == "app_expose":
@@ -1636,6 +1647,11 @@ elif sys.platform == "darwin":
         },
         "zoom_out": {
             "label": "Zoom Out",
+            "keys": [],
+            "category": "Navigation",
+        },
+        "zoom_reset": {
+            "label": "Zoom Reset",
             "keys": [],
             "category": "Navigation",
         },
@@ -2180,6 +2196,11 @@ elif sys.platform == "linux":
         "zoom_out": {
             "label": "Zoom Out",
             "keys": [KEY_LEFTCTRL, KEY_MINUS],
+            "category": "Navigation",
+        },
+        "zoom_reset": {
+            "label": "Zoom Reset",
+            "keys": [KEY_LEFTCTRL, KEY_0],
             "category": "Navigation",
         },
         "scroll_up": {
